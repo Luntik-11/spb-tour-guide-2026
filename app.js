@@ -1,169 +1,164 @@
-document.addEventListener('DOMContentLoaded', function() { // загрузка html
-    function get(id) { return document.getElementById(id); } // Функция-помощник для поиска элементов
+document.addEventListener('DOMContentLoaded', function() {
+    function get(id) { return document.getElementById(id); }
 
-    var savedUser = localStorage.getItem('userName'); // имя юз из памяти 
-    var isBookingPage = window.location.pathname.includes('booking.html'); // проверка страницы
+    var savedUser = localStorage.getItem('userName');
+    var isBookingPage = window.location.pathname.includes('booking.html');
 
-    //ОТЧЕТ В КОНСОЛЬ
-    console.group("ОТЧЕТ СИСТЕМЫ"); 
-    console.log("Текущий сеанс:", savedUser || "Гость"); // кто сейчас в системе
-    var allOrders = JSON.parse(localStorage.getItem('myBookings') || '[]'); // все заказы
-    console.log("Все заказы в глобальной базе устройства:", allOrders); 
-    console.groupEnd(); ё  
+    // === 1. ОТЧЕТ В КОНСОЛЬ (Все заказы на устройстве) ===
+    console.group("📊 ОТЧЕТ СИСТЕМЫ 2026");
+    console.log("Пользователь:", savedUser || "Гость");
+    var allOrders = JSON.parse(localStorage.getItem('myBookings') || '[]');
+    console.log("Сохраненные данные в базе:", allOrders);
+    console.groupEnd();
 
-    //FETCH API СИНХРОНИЗАЦИЯ 
-    async function sync(data, action) { 
-        console.log(" [FETCH] " + action + ":", data); 
+    // === 2. FETCH API СИНХРОНИЗАЦИЯ ===
+    async function sync(data, action) {
+        console.log(" [FETCH] " + action + ":", data);
         try {
-            await fetch('https://jsonplaceholder.typicode.com/posts', { 
-                method: 'POST', 
-                body: JSON.stringify(data), 
-                headers: { 'Content-type': 'application/json; charset=UTF-8' } 
+            await fetch('https://jsonplaceholder.typicode.com/posts', {
+                method: 'POST',
+                body: JSON.stringify(data),
+                headers: { 'Content-type': 'application/json; charset=UTF-8' }
             });
-            console.log("✅ Синхронизация успешна");
+            console.log("✅ Данные синхронизированы");
         } catch (e) { 
             console.log("⚠️ Offline mode: данные сохранены локально"); 
-        } 
-    }
-    
-
-    //БРОНЬ ТОЛЬКО ДЛЯ АВТОРИЗОВАННЫХ)
-    if (isBookingPage && !savedUser) { // ЕСЛИ НЕТ ВХОДА
-        alert("Пожалуйста, войдите в систему!"); 
-        window.location.href = 'registration.html'; 
-        return; 
+        }
     }
 
-    var tourButtons = document.querySelectorAll('.tour-card .btn-book'); // Ищем все кнопки "Забронировать"
-    for (var i = 0; i < tourButtons.length; i++) {
-        tourButtons[i].onclick = function(e) { // При клике на кнопку тура
-            e.preventDefault(); 
-            if (!savedUser) { // Если не вошел 
-                alert('Сначала авторизуйтесь!'); 
-                window.location.href = 'registration.html'; 
-            } else { // Если вошел
-                var card = e.target.closest('.tour-card'); // Находим карточку этого тура
-                var tourName = card.querySelector('h2').innerText; // Берем название тура
-                window.location.href = 'booking.html?tour=' + encodeURIComponent(tourName); // Идем на бронь с названием в URL
-            }
-        };
-    }
 
-    //ВХОД / РЕГИСТРАЦИЯ
-    var toggleLink = document.querySelector('.login-link'); //  "Войти в систему"
-    var isLoginMode = false; // По умолчанию режим регистрации
+    // === 3. ВХОД / РЕГИСТРАЦИЯ ===
+    var toggleLink = document.querySelector('.login-link');
+    var isLoginMode = false;
 
-    if (toggleLink) { // Если ссылка найдена
-        toggleLink.onclick = function(e) { // При клике "Войти / Регистрация"
-            e.preventDefault(); 
-            isLoginMode = !isLoginMode; 
-            document.querySelector('.gold-title').innerText = isLoginMode ? 'Вход' : 'Регистрация'; 
-            document.querySelector('.btn-gold-action').innerText = isLoginMode ? 'Войти' : 'Создать аккаунт';  
+    if (toggleLink) {
+        toggleLink.onclick = function(e) {
+            e.preventDefault();
+            isLoginMode = !isLoginMode;
+            document.querySelector('.gold-title').innerText = isLoginMode ? 'Вход' : 'Регистрация';
+            document.querySelector('.btn-gold-action').innerText = isLoginMode ? 'Войти' : 'Создать аккаунт';
             toggleLink.innerText = isLoginMode ? 'Создать аккаунт' : 'Войти в систему';
 
-            var extraFields = [get('regPhone'), get('regAge')]; // Поля, которые не нужны при входе
-            extraFields.forEach(function(el) { // Для каждого лишнего поля
-                if (el) el.parentElement.style.display = isLoginMode ? 'none' : 'block'; // Скрываем или показываем его
+            var extraFields = [get('regPhone'), get('regAge')];
+            extraFields.forEach(function(el) {
+                if (el) el.parentElement.style.display = isLoginMode ? 'none' : 'block';
             });
         };
     }
 
-    window.handleRegister = function() { // Функция, привязанная к кнопке в HTML
-        var name = get('regName').value.trim(); //имя 
-        var pass = get('regPass').value.trim(); //пароль
-        if (name && pass) { // Если поля заполнены
-            localStorage.setItem('userName', name); // Запоминаем имя в браузере
-            sync({user: name, type: isLoginMode ? 'login' : 'reg'}, "AUTH"); // Отправляем отчет на сервер
-            alert(isLoginMode ? "С возвращением, " + name : "Вы зарегистрированы!"); 
-            window.location.href = 'index.html'; 
+    window.handleRegister = function() {
+        var name = get('regName').value.trim();
+        var pass = get('regPass').value.trim();
+
+        if (name && pass) {
+            localStorage.setItem('userName', name);
+            sync({user: name, type: isLoginMode ? 'login' : 'reg'}, "AUTH");
+            alert(isLoginMode ? "С возвращением, " + name : "Регистрация успешна!");
+            window.location.href = 'index.html';
         } else {
-            alert("Заполните поля!"); 
+            alert("Заполните Имя и Пароль!");
         }
     };
 
-    //БРОНИРОВАНИЕ (С ПРИВЯЗКОЙ К ИМЕНИ)
-    var orderForm = get('orderForm'); // Ищем форму брони
-    if (orderForm && isBookingPage) { // Если мы на странице бронирования
-        var tourTitle = new URLSearchParams(window.location.search).get('tour') || "Экскурсия"; // Берем имя тура из URL
-        if (get('displayTourName')) get('displayTourName').innerText = tourTitle; // имя тура в заголовок
-
-        orderForm.onsubmit = function(e) { // При нажатии "Подтвердить"
-            e.preventDefault(); 
-            var bookings = JSON.parse(localStorage.getItem('myBookings') || '[]'); //список всех броней
-            var order = { // Создаем новый заказ
-                id: Date.now(), // Уникальный ID по времени
-                user: savedUser,
-                tour: tourTitle,
-                date: get('date').value, 
-                time: get('time').value 
-            };
-            
-            if(!order.date) { alert("Выберите дату!"); return; } // Проверка заполнения даты
-
-            bookings.push(order); // Добавляем новый заказ в массив
-            localStorage.setItem('myBookings', JSON.stringify(bookings)); // Сохраняем обновленный массив в память
-            sync(order, "NEW_ORDER"); // Отправляем заказ на сервер
-
-            alert("Тур забронирован!"); 
-            window.location.href = 'index.html'; 
-        };
+    // === 4. БРОНИРОВАНИЕ ===
+    if (isBookingPage && !savedUser) {
+        window.location.href = 'registration.html';
+        return; 
     }
 
-    //СКРОЛЛ-БЛОК (ФИЛЬТРАЦИЯ ПОЛЬЗОВАТЕЛЯ) ===
+    var tourButtons = document.querySelectorAll('.tour-card .btn-book');
+    for (var i = 0; i < tourButtons.length; i++) {
+        tourButtons[i].onclick = function(e) {
+            e.preventDefault();
+            if (!savedUser) {
+                // Если не вошел — мгновенно отправляем на регистрацию
+                window.location.href = 'registration.html';
+            } else {
+                // Если вошел — разрешаем переход к бронированию
+                var card = e.target.closest('.tour-card');
+                var tourName = card.querySelector('h2').innerText;
+                window.location.href = 'booking.html?tour=' + encodeURIComponent(tourName);
+            }
+        };
+    }
+    var orderForm = get('orderForm');
+    if (orderForm && isBookingPage) {
+        var tourTitle = new URLSearchParams(window.location.search).get('tour') || "Экскурсия";
+        if (get('displayTourName')) get('displayTourName').innerText = tourTitle;
 
-    var statusBox = get('bookingStatus'); // место для вывода броней на главной
-    var allBookings = JSON.parse(localStorage.getItem('myBookings') || '[]'); 
+        orderForm.onsubmit = function(e) {
+            e.preventDefault();
+            var bookings = JSON.parse(localStorage.getItem('myBookings') || '[]');
+            var order = {
+                id: Date.now(),
+                user: savedUser,
+                tour: tourTitle,
+                date: get('date').value,
+                time: get('time').value
+            };
+            
+            if(!order.date) { alert("Выберите дату!"); return; }
+
+            bookings.push(order);
+            localStorage.setItem('myBookings', JSON.stringify(bookings));
+            sync(order, "NEW_ORDER");
+
+            alert("Тур забронирован!");
+            window.location.href = 'index.html';
+        };
+    }
     
-    var userBookings = allBookings.filter(function(item) { // Фильтруем заказы
-        return item.user === savedUser; // Оставляем только те, что сделал текущий юзер WOW
-    });
+    // === 5. СКРОЛЛ-БЛОК (Только для авторизованных) ===
+    var statusBox = get('bookingStatus');
+    var myBookings = JSON.parse(localStorage.getItem('myBookings') || '[]');
+    
+    if (statusBox && savedUser && myBookings.length > 0) {
+        statusBox.innerHTML = '<div id="scrollContainer" style="display:flex; overflow-x:auto; gap:15px; padding-bottom:15px;"></div>';
+        var list = get('scrollContainer');
 
-    if (statusBox && savedUser && userBookings.length > 0) { // Если юзер вошел и у него есть заказы
-        statusBox.innerHTML = '<div id="scrollContainer" style="display:flex; overflow-x:auto; gap:15px; padding-bottom:15px;"></div>'; // Создаем контейнер-скролл
-        var list = get('scrollContainer'); // Берем этот контейнер
-
-        for (var j = 0; j < userBookings.length; j++) { // Циклом создаем карточки заказов
-            var item = userBookings[j]; // Берем один заказ
-            var el = document.createElement('div'); 
+        for (var j = 0; j < myBookings.length; j++) {
+            var item = myBookings[j];
+            var el = document.createElement('div');
             el.className = 'booking-info-bar multi';
-            el.style.minWidth = "280px"; //ширина для листания
-            el.innerHTML = //данные карточки
+            el.style.minWidth = "280px"; 
+            el.innerHTML = 
                 '<div class="info-content">' +
                     '<strong>' + item.tour + '</strong><br>' +
                     '<span>' + item.date + ' в ' + item.time + '</span>' +
                 '</div>' +
-                '<button class="cancel-btn" data-id="' + item.id + '" style="background:none; border:none; color:red; font-size:26px; cursor:pointer;">&times;</button>'; // Кнопка-крестик
-            list.appendChild(el); // Добавляем карточку в список
+                '<button class="cancel-btn" data-id="' + item.id + '" style="background:none; border:none; color:red; font-size:26px; cursor:pointer;">&times;</button>';
+            list.appendChild(el);
         }
 
-        statusBox.onclick = function(e) { //событие клика
-            if (e.target.classList.contains('cancel-btn')) { // Если кликнули по крестику
-                var idToRemove = Number(e.target.getAttribute('data-id')); // Берем ID заказа
-                if(confirm("Удалить этот заказ?")) { 
-                    var globalBookings = JSON.parse(localStorage.getItem('myBookings') || '[]'); // Грузим всю базу
-                    var filtered = globalBookings.filter(function(b) { return b.id !== idToRemove; }); // Удаляем заказ по ID
-                    localStorage.setItem('myBookings', JSON.stringify(filtered)); // Сохраняем чистую базу
-                    sync({deletedId: idToRemove}, "DELETE"); // Сообщаем серверу об удалении
-                    window.location.reload(); 
+        statusBox.onclick = function(e) {
+            if (e.target.classList.contains('cancel-btn')) {
+                var idToRemove = Number(e.target.getAttribute('data-id'));
+                if(confirm("Удалить заказ?")) {
+                    var filtered = myBookings.filter(function(b) { return b.id !== idToRemove; });
+                    localStorage.setItem('myBookings', JSON.stringify(filtered));
+                    sync({deletedId: idToRemove}, "DELETE");
+                    window.location.reload();
                 }
             }
         };
     }
 
-    //ВЫХОД И ИНТЕРАКТИВ
-    var authBtn = document.querySelector('.come_in button'); // Кнопка пользователя в шапке
-    if (authBtn && savedUser) { // Если юзер авторизован
-        authBtn.innerHTML = '<i class="fa-solid fa-user" style="color: #FFD700; margin-right: 8px;"></i>' + savedUser; 
-        authBtn.onclick = function() { // При клике на имя
-            if(confirm("Выйти? История ваших заказов сохранится.")) { // Спрашиваем выход
+    // === 6. ВЫХОД (СОХРАНЕНИЕ ДАННЫХ) ===
+    var authBtn = document.querySelector('.come_in button');
+    if (authBtn && savedUser) {
+        authBtn.innerHTML = '<i class="fa-solid fa-user" style="color: #FFD700; margin-right: 8px;"></i>' + savedUser;
+        authBtn.onclick = function() { 
+            if(confirm("Выйти? История броней сохранится на этом устройстве.")) { 
                 localStorage.removeItem('userName'); 
                 window.location.href = 'index.html'; 
             } 
         };
     }
-    var inputs = document.querySelectorAll('input'); 
-    for (var n = 0; n < inputs.length; n++) { // Циклом вешаем события
-        inputs[n].oninput = function(e) { e.target.style.borderColor = "#FFD700"; }; // Золотая рамка при наборе текста
-        inputs[n].onblur = function(e) { e.target.style.borderColor = ""; }; // Сброс цвета при потере фокуса
+
+    // === 7. ПОДСВЕТКА ===
+    var inputs = document.querySelectorAll('input');
+    for (var n = 0; n < inputs.length; n++) {
+        inputs[n].oninput = function(e) { e.target.style.borderColor = "#FFD700"; };
+        inputs[n].onblur = function(e) { e.target.style.borderColor = ""; };
     }
 });
